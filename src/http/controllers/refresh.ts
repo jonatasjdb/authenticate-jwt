@@ -1,0 +1,28 @@
+import type { FastifyReply, FastifyRequest } from "fastify";
+
+export async function refresh(request: FastifyRequest, reply: FastifyReply) {
+	await request.jwtVerify({ onlyCookie: true });
+
+	const token = await reply.jwtSign({
+		sign: {
+			sub: request.user.sub,
+		},
+	});
+
+	const refreshToken = await reply.jwtSign({
+		sign: {
+			sub: request.user.sub,
+			expiresIn: "7d",
+		},
+	});
+
+	return reply
+		.setCookie("refreshToken", refreshToken, {
+			path: "/",
+			secure: true, //https
+			sameSite: true,
+			httpOnly: true, // Não será possível acessar pelo frontend
+		})
+		.status(200)
+		.send({ token });
+}
